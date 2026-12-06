@@ -1,0 +1,89 @@
+---
+title: "Example settings"
+output: html_document
+---
+
+# settings.Rmd -- the copy people EDIT
+
+Its twin, `settings.R`, is the copy that RUNS. This file is deliberately
+formatted *differently* from it: different line wrapping, different spacing
+around `=`, arguments split across lines in other places. A text diff of the
+pair reports a finding on nearly every line, which is exactly why nobody runs
+one, and exactly how the two drift apart unnoticed.
+
+The verifier compares them as parsed R, keyed by name, so all of that
+formatting difference is invisible to it and a one-token change is not.
+
+## The gate
+
+Keep this block IDENTICAL in `settings.R` and `settings.Rmd` -- a block
+present in one copy and not the other is itself reported as drift.
+
+```{r config_gate}
+local({
+  here <- NA_character_
+  # base::source() keeps the file it is reading in `ofile`; walk the frames
+  # outward to find it. Works for an .Rprofile, a loader, and a notebook
+  # chunk that source()s this file.
+  for (i in rev(seq_len(sys.nframe()))) {
+    of <- get0("ofile", envir = sys.frame(i), inherits = FALSE)
+    if (is.character(of) && length(of) == 1L && !is.na(of) && nzchar(of)) {
+      here <- dirname(normalizePath(of, mustWork = FALSE)); break
+    }
+  }
+  # Knitting the .Rmd copy runs its chunks directly, so there is no ofile.
+  if (is.na(here)) here <- getwd()
+
+  # Published so that a file which READS this config without loading it can
+  # find the directory, source require_config.R, and re-run the gate at its
+  # own start.
+  assign("CONFIG_HOME", here, envir = globalenv())
+
+  gate <- file.path(here, "config_gate.R")
+  if (!file.exists(gate)) {
+    cat(
+      "\n[settings] ", strrep("=", 54), "\n",
+      "[settings] CONFIG COPIES UNVERIFIED -- the gate did not run:\n",
+      "[settings]   ", gate, "\n",
+      "[settings] This is NOT a pass.\n",
+      "[settings] ", strrep("=", 54), "\n\n",
+      sep = ""
+    )
+    warning(
+      "[settings] config twin-copy gate NOT RUN, so the two copies ",
+      "are UNVERIFIED for this run.",
+      call. = FALSE
+    )
+  } else {
+    e <- new.env(parent = globalenv())
+    e$CONFIG_GATE_DIR <- here
+    e$CONFIG_GATE_LABEL <- "settings"
+    sys.source(gate, envir = e)
+  }
+})
+```
+
+## Values
+
+```{r values}
+SETTINGS <- list(
+  project_name = "example", reference = "reference_a", min_count = 10L
+)
+
+THRESHOLDS <- list(weak = 0.10, moderate = 0.18, strong = 0.24)
+```
+
+Prose here mentioning `THRESHOLDS$strong <- 999` is NOT code: it sits outside
+every fence, so knitr never runs it and the verifier never reads it. That is
+deliberate, and it is tested -- a check that read prose would report a drift
+that does not exist.
+
+## A function
+
+```{r classify}
+classify <- function(x) {
+  if (x >= THRESHOLDS$strong) "strong"
+  else if (x >= THRESHOLDS$moderate) "moderate"
+  else "weak"
+}
+```

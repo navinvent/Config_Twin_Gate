@@ -1,0 +1,23 @@
+# Base R only; there is nothing to build and nothing to vendor.
+.Rhistory
+.RData
+.Rproj.user/
+.Renviron
+*.Rproj
+renv/library/
+renv/staging/
+.DS_Store
+
+# Knitted output of the example
+*.html
+*_files/
+*_cache/
+*.nb.html
+
+# Positron / VS Code virtual-document temp files. These carry an .r
+# extension, so an extension allowlist does not catch them.
+.vdoc*
+*.tmp
+*~
+*.bak
+*.orig
